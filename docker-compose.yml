@@ -1,0 +1,56 @@
+name: java-services
+
+services:
+  load-service:
+    build:
+      context: ./Service1
+    ports:
+      - "8080:8080"
+    environment:
+      JAVA_OPTS: "-Xmx4g"
+
+  rabbitmq-consumer:
+    build:
+      context: ./Service3
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - java-services-network
+    
+  rabbitmq-producer:
+    build:
+      context: ./Service2
+    ports:
+      - "8081:8081"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - java-services-network
+
+  rabbitmq:
+    image: rabbitmq:management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"   # RabbitMQ main protocol (AMQP)
+      - "15672:15672" # RabbitMQ Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - java-services-network
+    healthcheck:
+      test: ["CMD", "rabbitmqctl", "status"]
+      interval: 5s
+      timeout: 20s
+      retries: 5
+
+volumes:
+  rabbitmq_data:
+
+networks:
+  java-services-network: {} 
+
